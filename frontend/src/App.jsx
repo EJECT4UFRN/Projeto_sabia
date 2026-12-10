@@ -51,7 +51,6 @@ export function Rotas() {
         <Route path="/professor/criar-conta" element={<PaginaCriarConta perfil="professor" />} />
         <Route path="/esqueci-senha" element={<PaginaEsqueciSenha />} />
         <Route path="/redefinir-senha/:uid/:token" element={<PaginaRedefinirSenha />} />
-        <Route path="/entrar-pin" element={<PaginaEntrarPin />} />
         <Route path="/como-funciona" element={<PaginaComoFunciona />} />
       </Route>
 
@@ -65,8 +64,9 @@ export function Rotas() {
         </Route>
       </Route>
 
-      {/* Materiais: abertos a visitantes (só os públicos); barra inferior para quem está logado */}
+      {/* Abertas a visitantes (materiais só os públicos); barra inferior para quem está logado */}
       <Route element={<LayoutEstudante comBarraInferior="seLogado" />}>
+        <Route path="/entrar-pin" element={<PaginaEntrarPin />} />
         <Route path="/materiais" element={<PaginaContinueAprendendo />} />
         <Route path="/materiais/:id" element={<PaginaMaterial />} />
       </Route>
