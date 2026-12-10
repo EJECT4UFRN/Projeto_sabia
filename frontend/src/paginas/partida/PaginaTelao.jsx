@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Carregando from '../../componentes/estados/Carregando'
 import Logo from '../../componentes/marca/Logo'
+import BotaoPainel from '../../componentes/painel/BotaoPainel'
+import Modal from '../../componentes/painel/Modal'
 import { IconeCorreto, IconeFechar, IconePlay, IconeSetaDireita } from '../../componentes/icones/Icones'
 import { abrirSala, buscarPartida, enderecoDaPartida } from '../../servicos/partidas'
 import { Alternativa, FundoPartida, MarcaPartida, Podio, Variacao } from './Partida'
@@ -85,6 +87,30 @@ function Topo({ partida, comPergunta }) {
 
 // ----- sala de espera ----------------------------------------------------------------------------
 
+/** Encerrar a partida não tem volta: pede confirmação antes de enviar. O foco começa em "voltar". */
+function ConfirmarEncerramento({ aberto, aoFechar, enviar, titulo, texto, voltar, confirmar }) {
+  return (
+    <Modal
+      aberto={aberto}
+      aoFechar={aoFechar}
+      titulo={titulo}
+      largura={480}
+      rodape={
+        <>
+          <BotaoPainel variante="contorno" onClick={aoFechar}>
+            {voltar}
+          </BotaoPainel>
+          <BotaoPainel variante="perigo" onClick={() => enviar('encerrar_partida')}>
+            {confirmar}
+          </BotaoPainel>
+        </>
+      }
+    >
+      {texto}
+    </Modal>
+  )
+}
+
 function useQrCode(texto) {
   const [imagem, setImagem] = useState({ texto: null, url: '' })
   useEffect(() => {
@@ -104,6 +130,7 @@ function TelaSala({ estado, enviar }) {
   const linkEntrada = `${window.location.origin}/entrar-pin?pin=${partida.pin}`
   const qr = useQrCode(linkEntrada)
   const [paraRemover, setParaRemover] = useState(null)
+  const [cancelando, setCancelando] = useState(false)
 
   return (
     <FundoPartida>
@@ -171,7 +198,7 @@ function TelaSala({ estado, enviar }) {
           </section>
         </main>
         <footer className={estilos.rodape}>
-          <button type="button" className={estilos.botaoContorno} onClick={() => enviar('encerrar_partida')}>
+          <button type="button" className={estilos.botaoContorno} onClick={() => setCancelando(true)}>
             Cancelar sala
           </button>
           <button
@@ -183,6 +210,19 @@ function TelaSala({ estado, enviar }) {
             <IconePlay /> Iniciar jogo
           </button>
         </footer>
+        <ConfirmarEncerramento
+          aberto={cancelando}
+          aoFechar={() => setCancelando(false)}
+          enviar={enviar}
+          titulo="Cancelar sala?"
+          texto={
+            participantes.length === 0
+              ? 'O PIN deixa de valer. Essa ação não pode ser desfeita.'
+              : `${participantes.length === 1 ? 'O estudante na sala sai' : `Os ${participantes.length} estudantes na sala saem`} e o PIN deixa de valer. Essa ação não pode ser desfeita.`
+          }
+          voltar="Manter sala"
+          confirmar="Cancelar sala"
+        />
       </div>
     </FundoPartida>
   )
@@ -309,6 +349,7 @@ function TelaResultado({ estado, enviar }) {
 
 function TelaRanking({ estado, enviar }) {
   const { partida, ranking } = estado
+  const [encerrando, setEncerrando] = useState(false)
   return (
     <FundoPartida>
       <div className={estilos.pagina}>
@@ -332,12 +373,21 @@ function TelaRanking({ estado, enviar }) {
             ))}
           </ol>
           <div className={estilos.acoesCentro}>
-            <button type="button" className={estilos.linkEncerrar} onClick={() => enviar('encerrar_partida')}>
+            <button type="button" className={estilos.linkEncerrar} onClick={() => setEncerrando(true)}>
               Encerrar
             </button>
             <BotaoAvancar partida={partida} enviar={enviar} />
           </div>
         </main>
+        <ConfirmarEncerramento
+          aberto={encerrando}
+          aoFechar={() => setEncerrando(false)}
+          enviar={enviar}
+          titulo="Encerrar partida?"
+          texto={`A partida termina na pergunta ${partida.numero} de ${partida.total_perguntas} e as restantes não serão jogadas. Essa ação não pode ser desfeita.`}
+          voltar="Continuar partida"
+          confirmar="Encerrar partida"
+        />
       </div>
     </FundoPartida>
   )

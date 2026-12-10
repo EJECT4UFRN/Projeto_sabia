@@ -88,6 +88,44 @@ describe('Telão do professor', () => {
     expect(conexao.enviadas).toContainEqual({ acao: 'remover', participante: 1 })
   })
 
+  it('cancelar sala pede confirmação', async () => {
+    const usuario = userEvent.setup()
+    const { conexao } = await abrirTelao()
+    act(() => conexao.receber(professor()))
+
+    await usuario.click(await screen.findByRole('button', { name: 'Cancelar sala' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Cancelar sala?' })
+    expect(dialogo).toHaveTextContent('Os 2 estudantes na sala saem')
+    expect(conexao.enviadas).not.toContainEqual({ acao: 'encerrar_partida' })
+
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Manter sala' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(conexao.enviadas).not.toContainEqual({ acao: 'encerrar_partida' })
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar sala' }))
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar sala' }))
+    expect(conexao.enviadas).toContainEqual({ acao: 'encerrar_partida' })
+  })
+
+  it('encerrar no ranking parcial pede confirmação', async () => {
+    const usuario = userEvent.setup()
+    const { conexao } = await abrirTelao()
+    act(() =>
+      conexao.receber(professor({ partida: { ...partidaBase, estado: 'ranking', numero: 1 }, pergunta, ranking })),
+    )
+
+    await usuario.click(await screen.findByRole('button', { name: 'Encerrar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Encerrar partida?' })
+    expect(dialogo).toHaveTextContent('pergunta 1 de 3')
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(conexao.enviadas).not.toContainEqual({ acao: 'encerrar_partida' })
+
+    await usuario.click(screen.getByRole('button', { name: 'Encerrar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Encerrar partida' }))
+    expect(conexao.enviadas).toContainEqual({ acao: 'encerrar_partida' })
+  })
+
   it('pergunta no telão com contagem e encerrar respostas', async () => {
     const usuario = userEvent.setup()
     const { conexao } = await abrirTelao()
