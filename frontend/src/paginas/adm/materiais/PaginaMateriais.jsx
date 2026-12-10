@@ -351,7 +351,6 @@ export default function PaginaMateriais() {
                         type="button"
                         className={estilos.concluiram}
                         onClick={() => setVendoConclusoes(material)}
-                        disabled={material.conclusoes === 0}
                       >
                         {material.conclusoes === 1 ? '1 concluiu' : `${material.conclusoes} concluíram`}
                       </button>
