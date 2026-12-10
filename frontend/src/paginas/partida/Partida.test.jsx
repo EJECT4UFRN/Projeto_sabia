@@ -38,6 +38,18 @@ const ranking = [
   { id: 3, posicao: 3, apelido: 'Ana', pontos: 3310, sequencia: 0, acertos: 2, variacao: -1 },
 ]
 
+const resultado = {
+  distribuicao: [
+    { letra: 'A', texto: 'Marte', quantidade: 18, percentual: 67, correta: true },
+    { letra: 'B', texto: 'Vênus', quantidade: 4, percentual: 15, correta: false },
+    { letra: 'C', texto: 'Júpiter', quantidade: 3, percentual: 11, correta: false },
+    { letra: 'D', texto: 'Saturno', quantidade: 2, percentual: 7, correta: false },
+  ],
+  acertaram: 18,
+  erraram: 9,
+  tempo_medio: 8.4,
+}
+
 const professor = (extras = {}) => ({
   tipo: 'estado',
   papel: 'professor',
@@ -109,17 +121,6 @@ describe('Telão do professor', () => {
   it('resultado, ranking e avançar', async () => {
     const usuario = userEvent.setup()
     const { conexao } = await abrirTelao()
-    const resultado = {
-      distribuicao: [
-        { letra: 'A', texto: 'Marte', quantidade: 18, percentual: 67, correta: true },
-        { letra: 'B', texto: 'Vênus', quantidade: 4, percentual: 15, correta: false },
-        { letra: 'C', texto: 'Júpiter', quantidade: 3, percentual: 11, correta: false },
-        { letra: 'D', texto: 'Saturno', quantidade: 2, percentual: 7, correta: false },
-      ],
-      acertaram: 18,
-      erraram: 9,
-      tempo_medio: 8.4,
-    }
     act(() =>
       conexao.receber(
         professor({
@@ -152,6 +153,49 @@ describe('Telão do professor', () => {
     // Última pergunta: o botão leva ao resultado final.
     await usuario.click(screen.getByRole('button', { name: /Ver resultado final/ }))
     expect(conexao.enviadas).toContainEqual({ acao: 'proxima' })
+  })
+
+  it('toca um som quando a pergunta acaba, e o professor pode desligar', async () => {
+    const notas = []
+    class AudioFalso {
+      currentTime = 0
+      destination = {}
+      resume() {}
+      createOscillator() {
+        const oscilador = { frequency: {}, connect: (destino) => destino, start: () => notas.push(oscilador), stop() {} }
+        return oscilador
+      }
+      createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (destino) => destino }
+      }
+    }
+    vi.stubGlobal('AudioContext', AudioFalso)
+    const usuario = userEvent.setup()
+    const { conexao } = await abrirTelao()
+    const naPergunta = (numero) => professor({ partida: { ...partidaBase, estado: 'pergunta', numero }, pergunta })
+    const noResultado = (numero) =>
+      professor({ partida: { ...partidaBase, estado: 'resultado', numero }, pergunta: { ...pergunta, correta: 'A' }, resultado, ranking })
+
+    try {
+      act(() => conexao.receber(naPergunta(1)))
+      expect(await screen.findByRole('heading', { name: pergunta.texto })).toBeInTheDocument()
+      expect(notas).toHaveLength(0)
+
+      act(() => conexao.receber(noResultado(1)))
+      await waitFor(() => expect(notas).toHaveLength(4))
+      act(() => conexao.receber(noResultado(1))) // reconexão no meio do resultado: não repete
+      expect(notas).toHaveLength(4)
+
+      await usuario.click(screen.getByRole('button', { name: 'Som ligado' }))
+      expect(screen.getByRole('button', { name: 'Som desligado' })).toBeInTheDocument()
+      expect(localStorage.getItem('sabia.somTelao')).toBe('desligado')
+      act(() => conexao.receber(naPergunta(2)))
+      act(() => conexao.receber(noResultado(2)))
+      await screen.findByRole('heading', { name: pergunta.texto })
+      expect(notas).toHaveLength(4)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('partida concluída com pódio, resumo e jogar novamente', async () => {

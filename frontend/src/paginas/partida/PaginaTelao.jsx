@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Carregando from '../../componentes/estados/Carregando'
 import Logo from '../../componentes/marca/Logo'
@@ -7,6 +7,7 @@ import { IconeCorreto, IconeFechar, IconePlay, IconeSetaDireita } from '../../co
 import { abrirSala, buscarPartida, enderecoDaPartida } from '../../servicos/partidas'
 import { Alternativa, FundoPartida, MarcaPartida, Podio, Variacao } from './Partida'
 import estilos from './PaginaTelao.module.css'
+import { tocarFimDeRodada } from './som'
 import { usePartidaAoVivo, useTempoRestante } from './usePartidaAoVivo'
 import { formatarPin, formatarPontos, formatarSegundos, ordinal } from './visual'
 
@@ -19,6 +20,20 @@ export default function PaginaTelao() {
     return enderecoDaPartida(partida.pin)
   }, [id])
   const { estado, conexao, aviso, enviar, desvio } = usePartidaAoVivo(obterEndereco)
+  const [somLigado, setSomLigado] = useState(() => localStorage.getItem(CHAVE_SOM) !== 'desligado')
+
+  // Toca quando a pergunta acaba (pergunta → resultado). Reconectar no meio do resultado não repete o som.
+  const fase = estado?.partida.estado
+  const faseAnterior = useRef(fase)
+  useEffect(() => {
+    if (faseAnterior.current === 'pergunta' && fase === 'resultado' && somLigado) tocarFimDeRodada()
+    faseAnterior.current = fase
+  }, [fase, somLigado])
+
+  function alternarSom() {
+    localStorage.setItem(CHAVE_SOM, somLigado ? 'desligado' : 'ligado')
+    setSomLigado(!somLigado)
+  }
 
   if (!estado) {
     return (
@@ -61,9 +76,19 @@ export default function PaginaTelao() {
         </p>
       )}
       <Tela estado={estado} enviar={enviar} desvio={desvio} />
+      <button
+        type="button"
+        className={estilos.botaoSom}
+        onClick={alternarSom}
+        title="Som no fim de cada rodada"
+      >
+        {somLigado ? 'Som ligado' : 'Som desligado'}
+      </button>
     </>
   )
 }
+
+const CHAVE_SOM = 'sabia.somTelao'
 
 function Topo({ partida, comPergunta }) {
   return (
