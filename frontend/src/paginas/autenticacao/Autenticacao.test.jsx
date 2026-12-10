@@ -1,13 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { avaliarSenha } from '../../componentes/formulario/forcaSenha'
 import { ESTUDANTE, PROFESSOR, renderizarApp, simularApi } from '../../testes/auxiliares'
 
 const TOKENS = { access: 'novo-acesso', refresh: 'nova-renovacao' }
-
-function formulario() {
-  return screen.getAllByRole('button', { name: /^Entrar$|Criar conta|Enviar link|Salvar nova senha/ })[0].closest('form')
-}
 
 describe('Tela de entrar', () => {
   it('entra com usuário e senha e vai para a área do estudante', async () => {
@@ -212,17 +208,23 @@ describe('Recuperação de senha', () => {
     expect(chamadas[0].corpo).toEqual({ login: 'allex@exemplo.com' })
   })
 
-  it('redefine a senha com o uid e o token do link', async () => {
+  const LINK_VENCIDO = { non_field_errors: ['Este link de redefinição é inválido ou expirou. Peça um novo.'] }
+
+  it('confere o link ao abrir e redefine a senha', async () => {
     const usuario = userEvent.setup()
-    const chamadas = simularApi({ 'POST /auth/redefinir-senha/': [200, { detalhe: 'Senha alterada.' }] })
+    const chamadas = simularApi({
+      'POST /auth/redefinir-senha/validar/': [204, null],
+      'POST /auth/redefinir-senha/': [200, { detalhe: 'Senha alterada.' }],
+    })
     renderizarApp('/redefinir-senha/MQ/abc-123')
 
-    await usuario.type(screen.getByLabelText(/^Nova senha/), 'NovaSenha#Sabia9')
+    await usuario.type(await screen.findByLabelText(/^Nova senha/), 'NovaSenha#Sabia9')
     await usuario.type(screen.getByLabelText(/Confirmar nova senha/), 'NovaSenha#Sabia9')
     await usuario.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Senha alterada.')
-    expect(chamadas[0].corpo).toEqual({
+    expect(chamadas[0]).toMatchObject({ caminho: '/auth/redefinir-senha/validar/', corpo: { uid: 'MQ', token: 'abc-123' } })
+    expect(chamadas.at(-1).corpo).toEqual({
       uid: 'MQ',
       token: 'abc-123',
       nova_senha: 'NovaSenha#Sabia9',
@@ -230,22 +232,29 @@ describe('Recuperação de senha', () => {
     })
   })
 
-  it('oferece um novo link quando o atual expirou', async () => {
+  it('avisa ao abrir um link vencido, sem pedir a senha nova', async () => {
+    simularApi({ 'POST /auth/redefinir-senha/validar/': [400, LINK_VENCIDO] })
+    renderizarApp('/redefinir-senha/MQ/velho')
+
+    expect(await screen.findByRole('link', { name: 'Pedir um novo link →' })).toHaveAttribute('href', '/esqueci-senha')
+    expect(screen.getByText(/inválido ou expirou/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Nova senha/)).not.toBeInTheDocument()
+  })
+
+  it('se o link vence com a página aberta, troca o formulário pelo aviso', async () => {
     const usuario = userEvent.setup()
     simularApi({
-      'POST /auth/redefinir-senha/': [
-        400,
-        { non_field_errors: ['Este link de redefinição é inválido ou expirou. Peça um novo.'] },
-      ],
+      'POST /auth/redefinir-senha/validar/': [204, null],
+      'POST /auth/redefinir-senha/': [400, LINK_VENCIDO],
     })
     renderizarApp('/redefinir-senha/MQ/velho')
 
-    await usuario.type(screen.getByLabelText(/^Nova senha/), 'NovaSenha#Sabia9')
+    await usuario.type(await screen.findByLabelText(/^Nova senha/), 'NovaSenha#Sabia9')
     await usuario.type(screen.getByLabelText(/Confirmar nova senha/), 'NovaSenha#Sabia9')
     await usuario.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
 
-    const form = formulario()
-    await waitFor(() => expect(within(form).getByRole('link', { name: 'Pedir um novo link →' })).toBeInTheDocument())
+    expect(await screen.findByRole('link', { name: 'Pedir um novo link →' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Salvar nova senha' })).not.toBeInTheDocument()
   })
 })
 

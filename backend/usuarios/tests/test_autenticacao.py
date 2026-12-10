@@ -257,6 +257,25 @@ def test_redefinir_senha_com_token_falso(cliente, estudante):
     assert resposta.status_code == 400
 
 
+@pytest.mark.django_db
+def test_validar_link_ao_abrir_a_pagina(cliente, estudante):
+    cliente.post(reverse("esqueci-senha"), {"login": "AllexThierry"}, format="json")
+    uid, token = _link_do_email()
+    validar = reverse("validar-link-redefinicao")
+
+    assert cliente.post(validar, {"uid": uid, "token": token}, format="json").status_code == 204
+
+    nova = "NovaSenha#Sabia9"
+    corpo = {"uid": uid, "token": token, "nova_senha": nova, "confirmar_senha": nova}
+    assert cliente.post(reverse("redefinir-senha"), corpo, format="json").status_code == 200
+
+    # Link já usado e link falso: avisa antes de pedir a senha nova.
+    for dados in ({"uid": uid, "token": token}, {"uid": "abc", "token": "falso"}):
+        resposta = cliente.post(validar, dados, format="json")
+        assert resposta.status_code == 400
+        assert "inválido ou expirou" in resposta.json()["non_field_errors"][0]
+
+
 # ---------------------------------------------------------------- nome de usuário com espaço
 
 
