@@ -57,7 +57,7 @@ async function abrirTelao(rotas = {}) {
   await waitFor(() => expect(conexoes).toHaveLength(1))
   const conexao = conexoes[0]
   expect(conexao.url).toMatch(/\/ws\/partidas\/482917\/\?token=token-acesso$/)
-  return { conexao, chamadas }
+  return { conexao, chamadas, conexoes }
 }
 
 describe('Telão do professor', () => {
@@ -156,7 +156,7 @@ describe('Telão do professor', () => {
 
   it('partida concluída com pódio, resumo e jogar novamente', async () => {
     const usuario = userEvent.setup()
-    const { conexao, chamadas } = await abrirTelao({
+    const { conexao, chamadas, conexoes } = await abrirTelao({
       'POST /partidas/': [201, { id: 10, pin: '111222' }],
       'GET /partidas/10/': [200, { id: 10, pin: '111222' }],
     })
@@ -189,6 +189,12 @@ describe('Telão do professor', () => {
         limite_participantes: 50,
       }),
     )
+    // A sala nova conecta pelo PIN novo e o telão mostra a sala, não o resultado antigo.
+    await waitFor(() => expect(conexoes).toHaveLength(2))
+    expect(conexoes[1].url).toMatch(/\/ws\/partidas\/111222\//)
+    act(() => conexoes[1].receber(professor({ partida: { ...partidaBase, id: 10, pin: '111222' }, participantes: [] })))
+    expect(await screen.findByText('111 222')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Partida concluída!' })).not.toBeInTheDocument()
   })
 })
 
