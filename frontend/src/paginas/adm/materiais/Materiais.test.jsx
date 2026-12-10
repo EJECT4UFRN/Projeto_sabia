@@ -258,4 +258,19 @@ describe('Quem concluiu', () => {
     expect(await within(dialogo).findByText('Ana Lima')).toBeInTheDocument()
     expect(within(dialogo).getByText('@beto')).toBeInTheDocument()
   })
+
+  it('com 0 conclusões a lista abre e avisa que ninguém concluiu', async () => {
+    const usuarioEvento = userEvent.setup()
+    logarComo(
+      PROFESSOR,
+      rotasLista({
+        'GET /materiais/': [200, pagina([material(1, { permitir_concluir: true, conclusoes: 0 })])],
+        'GET /materiais/1/conclusoes/': [200, []],
+      }),
+    )
+    renderizarApp('/adm/materiais')
+    await usuarioEvento.click(await screen.findByRole('button', { name: '0 concluíram' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Material 1' })
+    expect(await within(dialogo).findByText('Ninguém marcou como concluído ainda.')).toBeInTheDocument()
+  })
 })
