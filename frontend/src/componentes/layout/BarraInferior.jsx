@@ -3,7 +3,7 @@ import { IconeHistorico, IconeJogar, IconeMateriais, IconePerfil } from '../icon
 import estilos from './BarraInferior.module.css'
 
 const itens = [
-  { para: '/jogar', rotulo: 'Jogar', Icone: IconeJogar },
+  { para: '/entrar-pin', rotulo: 'Jogar', Icone: IconeJogar },
   { para: '/historico', rotulo: 'Histórico', Icone: IconeHistorico },
   { para: '/perfil', rotulo: 'Perfil', Icone: IconePerfil },
   { para: '/materiais', rotulo: 'Materiais', Icone: IconeMateriais },

@@ -71,6 +71,19 @@ describe('Rotas', () => {
     renderizarApp('/criar-conta')
     expect(screen.queryByRole('navigation', { name: 'Navegação do estudante' })).not.toBeInTheDocument()
   })
+
+  it('a barra inferior continua na tela de digitar o PIN, com "Jogar" ativo', async () => {
+    logarComo(ESTUDANTE)
+    const { unmount } = renderizarApp('/entrar-pin')
+    const barra = await screen.findByRole('navigation', { name: 'Navegação do estudante' })
+    expect(within(barra).getByRole('link', { name: 'Jogar' })).toHaveAttribute('aria-current', 'page')
+    unmount()
+
+    simularApi()
+    renderizarApp('/entrar-pin')
+    expect(await screen.findByRole('heading', { name: 'Entre no jogo. Digite o PIN.' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Navegação do estudante' })).not.toBeInTheDocument()
+  })
 })
 
 describe('Painel do professor', () => {
