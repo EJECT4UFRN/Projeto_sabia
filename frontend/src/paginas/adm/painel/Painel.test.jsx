@@ -151,8 +151,8 @@ describe('Relatório da partida', () => {
     total_perguntas: 2,
     estatisticas: { participantes: 2, media_acertos: 75, tempo_medio: 4.2, mais_dificil: { numero: 1, percentual: 50 }, maior_acerto: { numero: 2, percentual: 100 } },
     ranking: [
-      { id: 1, posicao: 1, apelido: 'Kevin', pontos: 8154, acertos: 2, com_conta: true },
-      { id: 2, posicao: 2, apelido: 'Harry', pontos: 7488, acertos: 1, com_conta: false },
+      { id: 1, posicao: 1, apelido: 'Kevin', pontos: 8154, acertos: 2, perguntas: 2, com_conta: true },
+      { id: 2, posicao: 2, apelido: 'Harry', pontos: 7488, acertos: 1, perguntas: 1, com_conta: false },
     ],
     perguntas: [
       {
@@ -183,6 +183,8 @@ describe('Relatório da partida', () => {
     const tabela = screen.getByRole('table')
     expect(within(tabela).getByText('convidado')).toBeInTheDocument()
     expect(within(tabela).getByText('2/2')).toBeInTheDocument()
+    // Harry entrou depois da pergunta 1: conta só a que valeu para ele.
+    expect(within(tabela).getByText('1/1')).toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Acertos da pergunta 1' })).toHaveAttribute('aria-valuenow', '50')
   })
 

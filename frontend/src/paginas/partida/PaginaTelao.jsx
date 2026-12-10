@@ -426,7 +426,7 @@ function TelaConcluida({ estado }) {
                       <td className={estilos.destaqueTabela}>{ordinal(linha.posicao)}</td>
                       <td>{linha.apelido}</td>
                       <td>
-                        {linha.acertos}/{partida.total_perguntas}
+                        {linha.acertos}/{linha.perguntas}
                       </td>
                       <td className={estilos.destaqueTabela}>{formatarPontos(linha.pontos)}</td>
                     </tr>

@@ -171,7 +171,7 @@ export default function PaginaRelatorio() {
                         {!linha.com_conta && <span className={estilos.convidado}>convidado</span>}
                       </td>
                       <td className={estilos.numeroColuna}>
-                        {linha.acertos}/{dados.total_perguntas}
+                        {linha.acertos}/{linha.perguntas}
                       </td>
                       <td className={`${estilos.numeroColuna} ${estilos.pontos}`}>{formatarPontos(linha.pontos)}</td>
                     </tr>

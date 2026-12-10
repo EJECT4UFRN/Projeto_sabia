@@ -33,9 +33,9 @@ const pergunta = {
 }
 
 const ranking = [
-  { id: 1, posicao: 1, apelido: 'Lucas', pontos: 4120, sequencia: 5, acertos: 3, variacao: 1 },
-  { id: 2, posicao: 2, apelido: 'Beatriz', pontos: 3860, sequencia: 4, acertos: 3, variacao: 0 },
-  { id: 3, posicao: 3, apelido: 'Ana', pontos: 3310, sequencia: 0, acertos: 2, variacao: -1 },
+  { id: 1, posicao: 1, apelido: 'Lucas', pontos: 4120, sequencia: 5, acertos: 3, perguntas: 3, variacao: 1 },
+  { id: 2, posicao: 2, apelido: 'Beatriz', pontos: 3860, sequencia: 4, acertos: 3, perguntas: 3, variacao: 0 },
+  { id: 3, posicao: 3, apelido: 'Ana', pontos: 3310, sequencia: 0, acertos: 2, perguntas: 3, variacao: -1 },
 ]
 
 const professor = (extras = {}) => ({
