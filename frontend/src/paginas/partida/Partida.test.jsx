@@ -307,6 +307,12 @@ describe('Jogo do estudante', () => {
     await usuario.click(screen.getByRole('button', { name: /Sair da sala/ }))
     expect(conexao.enviadas).toContainEqual({ acao: 'sair' })
     expect(localStorage.getItem('sabia.partida')).toBeNull()
+
+    // O servidor responde "removido" a quem sai; a tela deve dizer que o estudante saiu.
+    act(() => conexao.receber({ tipo: 'removido' }))
+    expect(await screen.findByRole('heading', { name: 'Você saiu da sala' })).toBeInTheDocument()
+    expect(screen.queryByText('Você foi removido da sala')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Entrar em outra sala' })).toHaveAttribute('href', '/entrar-pin')
   })
 
   it('responde a pergunta e aguarda os outros', async () => {
