@@ -13,6 +13,11 @@ import { formatarPin, formatarPontos, formatarSegundos, ordinal } from './visual
 /** Telão do professor: sala de espera, perguntas, resultados, ranking e encerramento. */
 export default function PaginaTelao() {
   const { id } = useParams()
+  // "Jogar novamente" troca o id na mesma rota: a chave monta o telão do zero (conexão e estado novos).
+  return <Telao key={id} id={id} />
+}
+
+function Telao({ id }) {
   // Busca a partida pela API antes de cada conexão: além do PIN, isso renova o token se expirou.
   const obterEndereco = useCallback(async () => {
     const partida = await buscarPartida(id)
