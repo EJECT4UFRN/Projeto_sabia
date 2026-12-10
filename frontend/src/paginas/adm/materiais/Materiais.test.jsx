@@ -63,7 +63,9 @@ describe('Materiais de estudo (professor)', () => {
     expect(screen.getByText('128 visualizações')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tirar do ar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Publicar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver como o estudante: Sistema Solar' })).toHaveAttribute('href', '/materiais/1')
+    const verComoEstudante = screen.getByRole('link', { name: 'Ver como o estudante: Sistema Solar' })
+    expect(verComoEstudante).toHaveAttribute('href', '/materiais/1')
+    expect(verComoEstudante).not.toHaveAttribute('target') // aba nova abriria sem a sessão
 
     await usuarioEvento.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'artigo')
     await waitFor(() => expect(chamadas.at(-1).consulta).toEqual(expect.objectContaining({ tipo: 'artigo' })))

@@ -358,10 +358,9 @@ export default function PaginaMateriais() {
                     )}
                   </p>
                   <div className={estilos.acoes}>
+                    {/* Na mesma aba: a sessão fica no sessionStorage, que uma aba nova não recebe. */}
                     <Link
                       to={`/materiais/${material.id}`}
-                      target="_blank"
-                      rel="noreferrer"
                       className={estilos.acao}
                       aria-label={`Ver como o estudante: ${material.titulo}`}
                       title="Ver como o estudante"
