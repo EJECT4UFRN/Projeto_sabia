@@ -156,13 +156,12 @@ class EsqueciSenhaSerializer(serializers.Serializer):
     login = serializers.CharField()
 
 
-class RedefinirSenhaSerializer(_ConfirmacaoDeSenhaMixin, serializers.Serializer):
+class LinkRedefinicaoSerializer(serializers.Serializer):
+    """uid + token do link enviado por e-mail. Sozinho, só confere o link (ao abrir a página)."""
+
     uid = serializers.CharField()
     token = serializers.CharField()
-    nova_senha = serializers.CharField(write_only=True, trim_whitespace=False)
-    confirmar_senha = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    campo_senha = "nova_senha"
     MENSAGEM_LINK_INVALIDO = "Este link de redefinição é inválido ou expirou. Peça um novo."
 
     def validate(self, dados):
@@ -172,6 +171,17 @@ class RedefinirSenhaSerializer(_ConfirmacaoDeSenhaMixin, serializers.Serializer)
             usuario = None
         if usuario is None or not default_token_generator.check_token(usuario, dados["token"]):
             raise serializers.ValidationError(self.MENSAGEM_LINK_INVALIDO)
-        self._validar_senhas(dados, usuario)
         dados["usuario"] = usuario
+        return dados
+
+
+class RedefinirSenhaSerializer(_ConfirmacaoDeSenhaMixin, LinkRedefinicaoSerializer):
+    nova_senha = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirmar_senha = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    campo_senha = "nova_senha"
+
+    def validate(self, dados):
+        dados = super().validate(dados)
+        self._validar_senhas(dados, dados["usuario"])
         return dados

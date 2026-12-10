@@ -17,6 +17,7 @@ from .serializers import (
     CadastroSerializer,
     EntrarSerializer,
     EsqueciSenhaSerializer,
+    LinkRedefinicaoSerializer,
     PerfilSerializer,
     RedefinirSenhaSerializer,
     UsuarioSerializer,
@@ -152,3 +153,15 @@ class RedefinirSenhaView(APIView):
         usuario.set_password(serializer.validated_data["nova_senha"])
         usuario.save(update_fields=["password"])
         return Response({"detalhe": "Senha alterada. Você já pode entrar com a nova senha."})
+
+
+class ValidarLinkRedefinicaoView(APIView):
+    """Confere o link ao abrir a página, para avisar antes de a pessoa digitar a nova senha."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "validar_link_senha"
+
+    def post(self, request):
+        LinkRedefinicaoSerializer(data=request.data).is_valid(raise_exception=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)

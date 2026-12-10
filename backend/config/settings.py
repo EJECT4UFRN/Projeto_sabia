@@ -131,6 +131,8 @@ REST_FRAMEWORK = {
         "entrar": os.environ.get("LIMITE_ENTRAR", "10/min"),
         "cadastro": os.environ.get("LIMITE_CADASTRO", "10/hour"),
         "recuperar_senha": os.environ.get("LIMITE_RECUPERAR_SENHA", "5/hour"),
+        # Só confere o link ao abrir a página (o token não dá para adivinhar); não gasta o limite acima.
+        "validar_link_senha": os.environ.get("LIMITE_VALIDAR_LINK_SENHA", "30/hour"),
     },
 }
 
