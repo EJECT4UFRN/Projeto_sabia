@@ -13,6 +13,22 @@ describe('Cabeçalho do estudante', () => {
     expect(within(navegacao).getByRole('link', { name: 'Materiais' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('no computador, o estudante conectado tem Histórico e Sair; o visitante não', async () => {
+    logarComo(ESTUDANTE)
+    const { unmount } = renderizarApp('/materiais')
+    const navegacao = await screen.findByRole('navigation', { name: 'Navegação principal' })
+    expect(within(navegacao).getByRole('link', { name: 'Histórico' })).toHaveAttribute('href', '/historico')
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Jogar agora' })).not.toBeInTheDocument()
+    unmount()
+
+    simularApi()
+    renderizarApp('/materiais')
+    const visitante = await screen.findByRole('navigation', { name: 'Navegação principal' })
+    expect(within(visitante).queryByRole('link', { name: 'Histórico' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Jogar agora' })).toBeInTheDocument()
+  })
+
   it('abre e fecha o menu mobile pelo botão e pela tecla Esc', async () => {
     const usuario = userEvent.setup()
     render(
@@ -42,7 +58,8 @@ describe('Cabeçalho do estudante', () => {
     )
 
     await usuario.click(screen.getByRole('button', { name: 'Abrir menu' }))
-    await usuario.click(screen.getByRole('button', { name: 'Sair da conta' }))
+    const menu = document.getElementById('menu-estudante')
+    await usuario.click(within(menu).getByRole('button', { name: 'Sair da conta' }))
 
     expect(aoSair).toHaveBeenCalledOnce()
   })
