@@ -284,365 +284,368 @@ function Editor({ material, disciplinas: disciplinasIniciais, turmas }) {
   })
 
   return (
-    <form className={estilos.layout} onSubmit={salvar} noValidate>
-      <div className={estilos.principal}>
-        {erroGeral && <Alerta>{erroGeral}</Alerta>}
+    <form className={estilos.formulario} onSubmit={salvar} noValidate>
+      {/* O rodapé fica fora desta grade: a prévia é sticky e, na mesma grade, descia por cima do botão. */}
+      <div className={estilos.layout}>
+        <div className={estilos.principal}>
+          {erroGeral && <Alerta>{erroGeral}</Alerta>}
 
-        <section className={estilos.cartao} aria-labelledby={`${ids}-info`}>
-          <h2 id={`${ids}-info`} className={estilos.tituloSecao}>
-            Informações do material
-          </h2>
-          <div className={estilos.campo}>
-            <label className={estilos.rotulo} htmlFor={`${ids}-titulo`}>
-              Título do material *
-            </label>
-            <input
-              id={`${ids}-titulo`}
-              className={estilos.entrada}
-              maxLength={120}
-              placeholder="Ex.: Sistema Solar — Introdução"
-              value={form.titulo}
-              onChange={(e) => mudar('titulo', e.target.value)}
-              {...ligarErro('titulo')}
-            />
-            {erroDe('titulo')}
-          </div>
-          <div className={estilos.campo}>
-            <label className={estilos.rotulo} htmlFor={`${ids}-descricao`}>
-              Descrição
-            </label>
-            <textarea
-              id={`${ids}-descricao`}
-              className={`${estilos.entrada} ${estilos.descricao}`}
-              maxLength={300}
-              placeholder="Explique brevemente o conteúdo e o objetivo deste material."
-              value={form.descricao}
-              onChange={(e) => mudar('descricao', e.target.value)}
-              {...ligarErro('descricao')}
-            />
-            {erroDe('descricao')}
-          </div>
-          <div className={estilos.dupla}>
+          <section className={estilos.cartao} aria-labelledby={`${ids}-info`}>
+            <h2 id={`${ids}-info`} className={estilos.tituloSecao}>
+              Informações do material
+            </h2>
             <div className={estilos.campo}>
-              <label className={estilos.rotulo} htmlFor={`${ids}-disciplina`}>
-                Disciplina *
+              <label className={estilos.rotulo} htmlFor={`${ids}-titulo`}>
+                Título do material *
               </label>
-              <SeletorDisciplina
-                id={`${ids}-disciplina`}
+              <input
+                id={`${ids}-titulo`}
                 className={estilos.entrada}
-                valor={form.disciplina}
-                aoMudar={(valor) => mudar('disciplina', valor)}
-                disciplinas={disciplinas}
-                aoCadastrar={(nova) =>
-                  setDisciplinas((lista) => [...lista, nova].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
-                }
-                {...ligarErro('disciplina')}
+                maxLength={120}
+                placeholder="Ex.: Sistema Solar — Introdução"
+                value={form.titulo}
+                onChange={(e) => mudar('titulo', e.target.value)}
+                {...ligarErro('titulo')}
               />
-              {erroDe('disciplina')}
+              {erroDe('titulo')}
             </div>
             <div className={estilos.campo}>
-              <label className={estilos.rotulo} htmlFor={`${ids}-tipo`}>
-                Tipo de material *
+              <label className={estilos.rotulo} htmlFor={`${ids}-descricao`}>
+                Descrição
               </label>
-              <select
-                id={`${ids}-tipo`}
-                className={estilos.entrada}
-                value={form.tipo}
-                onChange={(e) => mudar('tipo', e.target.value)}
-              >
-                {TIPOS_MATERIAL.map(({ valor, rotuloSelecao }) => (
-                  <option key={valor} value={valor}>
-                    {rotuloSelecao}
-                  </option>
-                ))}
-              </select>
+              <textarea
+                id={`${ids}-descricao`}
+                className={`${estilos.entrada} ${estilos.descricao}`}
+                maxLength={300}
+                placeholder="Explique brevemente o conteúdo e o objetivo deste material."
+                value={form.descricao}
+                onChange={(e) => mudar('descricao', e.target.value)}
+                {...ligarErro('descricao')}
+              />
+              {erroDe('descricao')}
             </div>
-          </div>
-        </section>
-
-        <section className={estilos.cartao} aria-labelledby={`${ids}-conteudo`}>
-          <h2 id={`${ids}-conteudo`} className={estilos.tituloSecao}>
-            Conteúdo do material
-          </h2>
-          {form.tipo === 'documento' ? (
-            <div className={estilos.campo}>
-              <div
-                className={`${estilos.soltar} ${arrastando ? estilos.arrastando : ''} ${erros.arquivo ? estilos.soltarErro : ''}`}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setArrastando(true)
-                }}
-                onDragLeave={() => setArrastando(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setArrastando(false)
-                  escolherArquivo(e.dataTransfer.files)
-                }}
-              >
-                <span className={estilos.iconeEnviar}>
-                  <IconeEnviarArquivo />
-                </span>
-                {arquivo || temArquivoSalvo ? (
-                  <>
-                    <p className={estilos.nomeArquivo}>{arquivo ? arquivo.name : material.arquivo_nome}</p>
-                    <p className={estilos.dica}>
-                      {formatarTamanho(arquivo ? arquivo.size : material.tamanho)}
-                      {!arquivo && material.arquivo && (
-                        <>
-                          {' · '}
-                          <a href={material.arquivo} target="_blank" rel="noreferrer">
-                            abrir arquivo atual
-                          </a>
-                        </>
-                      )}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className={estilos.textoSoltar}>Arraste seu arquivo aqui</p>
-                    <p className={estilos.dica}>PDF, DOC ou DOCX · até 20 MB</p>
-                  </>
-                )}
-                <button type="button" className={estilos.botaoArquivo} onClick={() => entradaArquivo.current?.click()}>
-                  {arquivo || temArquivoSalvo ? 'Trocar arquivo' : 'Selecionar arquivo'}
-                </button>
-                <input
-                  ref={entradaArquivo}
-                  type="file"
-                  accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  className="visualmente-oculto"
-                  aria-label="Arquivo do material"
-                  tabIndex={-1}
-                  onChange={(e) => escolherArquivo(e.target.files)}
-                  {...ligarErro('arquivo')}
-                />
-              </div>
-              {erroDe('arquivo')}
-            </div>
-          ) : (
-            <div className={estilos.linhaLink}>
+            <div className={estilos.dupla}>
               <div className={estilos.campo}>
-                <label className={estilos.rotulo} htmlFor={`${ids}-url`}>
-                  {form.tipo === 'video' ? 'URL do vídeo *' : 'URL do artigo *'}
+                <label className={estilos.rotulo} htmlFor={`${ids}-disciplina`}>
+                  Disciplina *
                 </label>
-                <input
-                  id={`${ids}-url`}
-                  type="url"
+                <SeletorDisciplina
+                  id={`${ids}-disciplina`}
                   className={estilos.entrada}
-                  maxLength={500}
-                  placeholder={form.tipo === 'video' ? 'https://youtube.com/watch?v=...' : 'https://...'}
-                  value={form.url}
-                  onChange={(e) => mudar('url', e.target.value)}
-                  {...ligarErro('url')}
+                  valor={form.disciplina}
+                  aoMudar={(valor) => mudar('disciplina', valor)}
+                  disciplinas={disciplinas}
+                  aoCadastrar={(nova) =>
+                    setDisciplinas((lista) => [...lista, nova].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
+                  }
+                  {...ligarErro('disciplina')}
                 />
-                {erroDe('url')}
+                {erroDe('disciplina')}
               </div>
-              {form.tipo === 'video' ? (
-                <div className={`${estilos.campo} ${estilos.campoCurto}`}>
-                  <label className={estilos.rotulo} htmlFor={`${ids}-duracao`}>
-                    Duração <span className={estilos.opcional}>(opcional)</span>
-                  </label>
-                  <input
-                    id={`${ids}-duracao`}
-                    className={estilos.entrada}
-                    inputMode="numeric"
-                    maxLength={8}
-                    placeholder="08:30"
-                    value={form.duracao}
-                    onChange={(e) => mudar('duracao', e.target.value)}
-                    {...ligarErro('duracao')}
-                  />
-                  {erroDe('duracao')}
-                </div>
-              ) : (
-                <div className={`${estilos.campo} ${estilos.campoCurto}`}>
-                  <label className={estilos.rotulo} htmlFor={`${ids}-leitura`}>
-                    Leitura (min) <span className={estilos.opcional}>(opcional)</span>
-                  </label>
-                  <input
-                    id={`${ids}-leitura`}
-                    className={estilos.entrada}
-                    type="number"
-                    min={1}
-                    max={300}
-                    placeholder="8"
-                    value={form.tempo_leitura}
-                    onChange={(e) => mudar('tempo_leitura', e.target.value)}
-                    {...ligarErro('tempo_leitura')}
-                  />
-                  {erroDe('tempo_leitura')}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        <section className={estilos.cartao} aria-labelledby={`${ids}-capa`}>
-          <h2 id={`${ids}-capa`} className={estilos.tituloSecao}>
-            Imagem de capa <span className={estilos.opcional}>(opcional)</span>
-          </h2>
-          <div className={estilos.linhaCapa}>
-            <div className={estilos.molduraCapa}>
-              {capaAtual ? (
-                <img src={capaAtual} alt="Capa escolhida" className={estilos.imagemCapa} />
-              ) : (
-                <span className={estilos.iconeMoldura}>
-                  <IconeImagemMoldura />
-                </span>
-              )}
-            </div>
-            <div className={estilos.acoesCapa}>
-              <div className={estilos.botoesCapa}>
-                <BotaoPainel
-                  variante="contornoAzul"
-                  icone={<IconeAdicionarImagem />}
-                  className={estilos.botaoImagem}
-                  onClick={() => entradaCapa.current?.click()}
+              <div className={estilos.campo}>
+                <label className={estilos.rotulo} htmlFor={`${ids}-tipo`}>
+                  Tipo de material *
+                </label>
+                <select
+                  id={`${ids}-tipo`}
+                  className={estilos.entrada}
+                  value={form.tipo}
+                  onChange={(e) => mudar('tipo', e.target.value)}
                 >
-                  {capaAtual ? 'Trocar imagem' : 'Selecionar imagem'}
-                </BotaoPainel>
-                {capaAtual && (
-                  <button type="button" className={estilos.remover} onClick={tirarCapa}>
-                    Remover
+                  {TIPOS_MATERIAL.map(({ valor, rotuloSelecao }) => (
+                    <option key={valor} value={valor}>
+                      {rotuloSelecao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section className={estilos.cartao} aria-labelledby={`${ids}-conteudo`}>
+            <h2 id={`${ids}-conteudo`} className={estilos.tituloSecao}>
+              Conteúdo do material
+            </h2>
+            {form.tipo === 'documento' ? (
+              <div className={estilos.campo}>
+                <div
+                  className={`${estilos.soltar} ${arrastando ? estilos.arrastando : ''} ${erros.arquivo ? estilos.soltarErro : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setArrastando(true)
+                  }}
+                  onDragLeave={() => setArrastando(false)}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    setArrastando(false)
+                    escolherArquivo(e.dataTransfer.files)
+                  }}
+                >
+                  <span className={estilos.iconeEnviar}>
+                    <IconeEnviarArquivo />
+                  </span>
+                  {arquivo || temArquivoSalvo ? (
+                    <>
+                      <p className={estilos.nomeArquivo}>{arquivo ? arquivo.name : material.arquivo_nome}</p>
+                      <p className={estilos.dica}>
+                        {formatarTamanho(arquivo ? arquivo.size : material.tamanho)}
+                        {!arquivo && material.arquivo && (
+                          <>
+                            {' · '}
+                            <a href={material.arquivo} target="_blank" rel="noreferrer">
+                              abrir arquivo atual
+                            </a>
+                          </>
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className={estilos.textoSoltar}>Arraste seu arquivo aqui</p>
+                      <p className={estilos.dica}>PDF, DOC ou DOCX · até 20 MB</p>
+                    </>
+                  )}
+                  <button type="button" className={estilos.botaoArquivo} onClick={() => entradaArquivo.current?.click()}>
+                    {arquivo || temArquivoSalvo ? 'Trocar arquivo' : 'Selecionar arquivo'}
                   </button>
+                  <input
+                    ref={entradaArquivo}
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    className="visualmente-oculto"
+                    aria-label="Arquivo do material"
+                    tabIndex={-1}
+                    onChange={(e) => escolherArquivo(e.target.files)}
+                    {...ligarErro('arquivo')}
+                  />
+                </div>
+                {erroDe('arquivo')}
+              </div>
+            ) : (
+              <div className={estilos.linhaLink}>
+                <div className={estilos.campo}>
+                  <label className={estilos.rotulo} htmlFor={`${ids}-url`}>
+                    {form.tipo === 'video' ? 'URL do vídeo *' : 'URL do artigo *'}
+                  </label>
+                  <input
+                    id={`${ids}-url`}
+                    type="url"
+                    className={estilos.entrada}
+                    maxLength={500}
+                    placeholder={form.tipo === 'video' ? 'https://youtube.com/watch?v=...' : 'https://...'}
+                    value={form.url}
+                    onChange={(e) => mudar('url', e.target.value)}
+                    {...ligarErro('url')}
+                  />
+                  {erroDe('url')}
+                </div>
+                {form.tipo === 'video' ? (
+                  <div className={`${estilos.campo} ${estilos.campoCurto}`}>
+                    <label className={estilos.rotulo} htmlFor={`${ids}-duracao`}>
+                      Duração <span className={estilos.opcional}>(opcional)</span>
+                    </label>
+                    <input
+                      id={`${ids}-duracao`}
+                      className={estilos.entrada}
+                      inputMode="numeric"
+                      maxLength={8}
+                      placeholder="08:30"
+                      value={form.duracao}
+                      onChange={(e) => mudar('duracao', e.target.value)}
+                      {...ligarErro('duracao')}
+                    />
+                    {erroDe('duracao')}
+                  </div>
+                ) : (
+                  <div className={`${estilos.campo} ${estilos.campoCurto}`}>
+                    <label className={estilos.rotulo} htmlFor={`${ids}-leitura`}>
+                      Leitura (min) <span className={estilos.opcional}>(opcional)</span>
+                    </label>
+                    <input
+                      id={`${ids}-leitura`}
+                      className={estilos.entrada}
+                      type="number"
+                      min={1}
+                      max={300}
+                      placeholder="8"
+                      value={form.tempo_leitura}
+                      onChange={(e) => mudar('tempo_leitura', e.target.value)}
+                      {...ligarErro('tempo_leitura')}
+                    />
+                    {erroDe('tempo_leitura')}
+                  </div>
                 )}
               </div>
-              <p className={estilos.dica}>
-                JPG, PNG ou WEBP. Sem imagem, o tipo do material será usado como representação.
-              </p>
-              <input
-                ref={entradaCapa}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="visualmente-oculto"
-                aria-label="Imagem de capa"
-                tabIndex={-1}
-                onChange={(e) => escolherCapa(e.target.files)}
-                {...ligarErro('capa')}
-              />
-              {erroDe('capa')}
-            </div>
-          </div>
-        </section>
+            )}
+          </section>
 
-        <fieldset className={estilos.cartao} aria-describedby={`${ids}-turmas-dica`}>
-          <legend className={estilos.legenda}>Disponibilizar para</legend>
-          <p id={`${ids}-turmas-dica`} className={estilos.subtitulo}>
-            Somente alunos das turmas selecionadas poderão visualizar o material.
-          </p>
-          <div className={estilos.opcoes}>
-            <label className={`${estilos.opcao} ${estilos.opcaoPublico}`}>
-              <input
-                type="checkbox"
-                className={estilos.caixa}
-                checked={form.publico}
-                onChange={(e) => mudar('publico', e.target.checked)}
-              />
-              <span>
-                <strong>Público</strong>
-                <span className={estilos.detalheOpcao}>Qualquer pessoa vê, mesmo sem conta</span>
-              </span>
-            </label>
-            {turmas.length > 0 ? (
-              <>
-                <label className={`${estilos.opcao} ${estilos.opcaoTodas}`}>
-                  <input
-                    type="checkbox"
-                    className={estilos.caixa}
-                    checked={todasMarcadas}
-                    onChange={(e) => mudar('turmas', e.target.checked ? turmas.map((t) => t.id) : [])}
-                  />
-                  <strong>Todas as minhas turmas</strong>
-                </label>
-                {turmas.map((turma) => (
-                  <label key={turma.id} className={estilos.opcao}>
+          <section className={estilos.cartao} aria-labelledby={`${ids}-capa`}>
+            <h2 id={`${ids}-capa`} className={estilos.tituloSecao}>
+              Imagem de capa <span className={estilos.opcional}>(opcional)</span>
+            </h2>
+            <div className={estilos.linhaCapa}>
+              <div className={estilos.molduraCapa}>
+                {capaAtual ? (
+                  <img src={capaAtual} alt="Capa escolhida" className={estilos.imagemCapa} />
+                ) : (
+                  <span className={estilos.iconeMoldura}>
+                    <IconeImagemMoldura />
+                  </span>
+                )}
+              </div>
+              <div className={estilos.acoesCapa}>
+                <div className={estilos.botoesCapa}>
+                  <BotaoPainel
+                    variante="contornoAzul"
+                    icone={<IconeAdicionarImagem />}
+                    className={estilos.botaoImagem}
+                    onClick={() => entradaCapa.current?.click()}
+                  >
+                    {capaAtual ? 'Trocar imagem' : 'Selecionar imagem'}
+                  </BotaoPainel>
+                  {capaAtual && (
+                    <button type="button" className={estilos.remover} onClick={tirarCapa}>
+                      Remover
+                    </button>
+                  )}
+                </div>
+                <p className={estilos.dica}>
+                  JPG, PNG ou WEBP. Sem imagem, o tipo do material será usado como representação.
+                </p>
+                <input
+                  ref={entradaCapa}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="visualmente-oculto"
+                  aria-label="Imagem de capa"
+                  tabIndex={-1}
+                  onChange={(e) => escolherCapa(e.target.files)}
+                  {...ligarErro('capa')}
+                />
+                {erroDe('capa')}
+              </div>
+            </div>
+          </section>
+
+          <fieldset className={estilos.cartao} aria-describedby={`${ids}-turmas-dica`}>
+            <legend className={estilos.legenda}>Disponibilizar para</legend>
+            <p id={`${ids}-turmas-dica`} className={estilos.subtitulo}>
+              Somente alunos das turmas selecionadas poderão visualizar o material.
+            </p>
+            <div className={estilos.opcoes}>
+              <label className={`${estilos.opcao} ${estilos.opcaoPublico}`}>
+                <input
+                  type="checkbox"
+                  className={estilos.caixa}
+                  checked={form.publico}
+                  onChange={(e) => mudar('publico', e.target.checked)}
+                />
+                <span>
+                  <strong>Público</strong>
+                  <span className={estilos.detalheOpcao}>Qualquer pessoa vê, mesmo sem conta</span>
+                </span>
+              </label>
+              {turmas.length > 0 ? (
+                <>
+                  <label className={`${estilos.opcao} ${estilos.opcaoTodas}`}>
                     <input
                       type="checkbox"
                       className={estilos.caixa}
-                      checked={form.turmas.includes(turma.id)}
-                      onChange={() => alternarTurma(turma.id)}
+                      checked={todasMarcadas}
+                      onChange={(e) => mudar('turmas', e.target.checked ? turmas.map((t) => t.id) : [])}
                     />
-                    <span>{turma.nome}</span>
+                    <strong>Todas as minhas turmas</strong>
                   </label>
-                ))}
-              </>
-            ) : (
-              <p className={estilos.semTurmas}>
-                Você ainda não tem turmas. <Link to="/adm/turmas">Crie uma turma</Link> para liberar o material só para
-                os seus alunos.
-              </p>
-            )}
-          </div>
-          {erroDe('turmas_ids')}
-        </fieldset>
-
-        <fieldset className={estilos.cartao}>
-          <legend className={estilos.legenda}>Publicação</legend>
-          <div className={estilos.listaRadios}>
-            <label className={estilos.opcao}>
-              <input
-                type="radio"
-                name={`${ids}-publicacao`}
-                className={estilos.radio}
-                checked={form.publicar}
-                onChange={() => mudar('publicar', true)}
-              />
-              <span>Publicar agora</span>
-            </label>
-            <label className={estilos.opcao}>
-              <input
-                type="radio"
-                name={`${ids}-publicacao`}
-                className={estilos.radio}
-                checked={!form.publicar}
-                onChange={() => mudar('publicar', false)}
-              />
-              <span>Salvar como rascunho</span>
-            </label>
-          </div>
-          <label className={estilos.concluir}>
-            <input
-              type="checkbox"
-              className={estilos.caixa}
-              checked={form.permitir_concluir}
-              onChange={(e) => mudar('permitir_concluir', e.target.checked)}
-            />
-            <span>Permitir que alunos marquem como concluído</span>
-          </label>
-        </fieldset>
-      </div>
-
-      <aside className={estilos.lateral} aria-label="Pré-visualização">
-        <div className={estilos.previa}>
-          <header className={estilos.cabecaPrevia}>
-            <h2 className={estilos.tituloSecao}>Pré-visualização</h2>
-            <p className={estilos.dica}>Como aparecerá para o estudante</p>
-          </header>
-          <div className={estilos.corpoPrevia}>
-            <div className={estilos.capaPrevia}>
-              {capaAtual ? (
-                <img src={capaAtual} alt="" className={estilos.imagemCapa} />
-              ) : form.tipo === 'artigo' ? (
-                <span className={estilos.iconeArtigo}>
-                  <IconeArtigo />
-                </span>
+                  {turmas.map((turma) => (
+                    <label key={turma.id} className={estilos.opcao}>
+                      <input
+                        type="checkbox"
+                        className={estilos.caixa}
+                        checked={form.turmas.includes(turma.id)}
+                        onChange={() => alternarTurma(turma.id)}
+                      />
+                      <span>{turma.nome}</span>
+                    </label>
+                  ))}
+                </>
               ) : (
-                <img
-                  src={form.tipo === 'video' ? imagemPreviaVideo : imagemPreviaPdf}
-                  alt=""
-                  className={estilos.iconePrevia}
-                />
+                <p className={estilos.semTurmas}>
+                  Você ainda não tem turmas. <Link to="/adm/turmas">Crie uma turma</Link> para liberar o material só para
+                  os seus alunos.
+                </p>
               )}
             </div>
-            <p className={estilos.tipoPrevia}>{tipo.rotulo}</p>
-            <p className={estilos.tituloPrevia}>{form.titulo.trim() || 'Título do material'}</p>
-            <p className={estilos.descricaoPrevia}>
-              {form.descricao.trim() || 'A descrição do material aparecerá aqui.'}
-            </p>
-            <p className={estilos.disciplinaPrevia}>{disciplinaEscolhida?.nome ?? 'Disciplina'}</p>
-          </div>
+            {erroDe('turmas_ids')}
+          </fieldset>
+
+          <fieldset className={estilos.cartao}>
+            <legend className={estilos.legenda}>Publicação</legend>
+            <div className={estilos.listaRadios}>
+              <label className={estilos.opcao}>
+                <input
+                  type="radio"
+                  name={`${ids}-publicacao`}
+                  className={estilos.radio}
+                  checked={form.publicar}
+                  onChange={() => mudar('publicar', true)}
+                />
+                <span>Publicar agora</span>
+              </label>
+              <label className={estilos.opcao}>
+                <input
+                  type="radio"
+                  name={`${ids}-publicacao`}
+                  className={estilos.radio}
+                  checked={!form.publicar}
+                  onChange={() => mudar('publicar', false)}
+                />
+                <span>Salvar como rascunho</span>
+              </label>
+            </div>
+            <label className={estilos.concluir}>
+              <input
+                type="checkbox"
+                className={estilos.caixa}
+                checked={form.permitir_concluir}
+                onChange={(e) => mudar('permitir_concluir', e.target.checked)}
+              />
+              <span>Permitir que alunos marquem como concluído</span>
+            </label>
+          </fieldset>
         </div>
-      </aside>
+
+        <aside className={estilos.lateral} aria-label="Pré-visualização">
+          <div className={estilos.previa}>
+            <header className={estilos.cabecaPrevia}>
+              <h2 className={estilos.tituloSecao}>Pré-visualização</h2>
+              <p className={estilos.dica}>Como aparecerá para o estudante</p>
+            </header>
+            <div className={estilos.corpoPrevia}>
+              <div className={estilos.capaPrevia}>
+                {capaAtual ? (
+                  <img src={capaAtual} alt="" className={estilos.imagemCapa} />
+                ) : form.tipo === 'artigo' ? (
+                  <span className={estilos.iconeArtigo}>
+                    <IconeArtigo />
+                  </span>
+                ) : (
+                  <img
+                    src={form.tipo === 'video' ? imagemPreviaVideo : imagemPreviaPdf}
+                    alt=""
+                    className={estilos.iconePrevia}
+                  />
+                )}
+              </div>
+              <p className={estilos.tipoPrevia}>{tipo.rotulo}</p>
+              <p className={estilos.tituloPrevia}>{form.titulo.trim() || 'Título do material'}</p>
+              <p className={estilos.descricaoPrevia}>
+                {form.descricao.trim() || 'A descrição do material aparecerá aqui.'}
+              </p>
+              <p className={estilos.disciplinaPrevia}>{disciplinaEscolhida?.nome ?? 'Disciplina'}</p>
+            </div>
+          </div>
+        </aside>
+      </div>
 
       <footer className={estilos.rodape}>
         <BotaoPainel variante="contorno" para="/adm/materiais" className={estilos.cancelar}>

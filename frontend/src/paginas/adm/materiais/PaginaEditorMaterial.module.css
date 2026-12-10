@@ -1,5 +1,11 @@
 /* "Novo material" (mockups 382:2576 — arquivo — e 367:8000 — vídeo/link). */
 
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -506,7 +512,6 @@ select.entrada {
 /* ----- rodapé ----- */
 .rodape {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
