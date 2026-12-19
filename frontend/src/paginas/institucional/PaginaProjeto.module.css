@@ -687,6 +687,7 @@
   line-height: 26px;
   color: var(--cor-texto-invertido-suave);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .colunaRodape a:hover {
@@ -927,8 +928,9 @@
     font-size: 16px;
   }
 
+  /* Em telas estreitas as duas colunas não cabem lado a lado: passam a empilhar. */
   .colunasRodape {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     row-gap: 24px;
   }
 
