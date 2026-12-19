@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Carregando from '../../componentes/estados/Carregando'
 import Alerta from '../../componentes/formulario/Alerta'
 import BotaoEnviar from '../../componentes/formulario/BotaoEnviar'
 import CampoSenha from '../../componentes/formulario/CampoSenha'
 import MedidorForcaSenha from '../../componentes/formulario/MedidorForcaSenha'
-import { redefinirSenha } from '../../servicos/autenticacao'
+import { redefinirSenha, validarLinkDeRedefinicao } from '../../servicos/autenticacao'
 import estilos from './CartaoAutenticacao.module.css'
 
 // Tela inferida: aberta pelo link enviado por e-mail (/redefinir-senha/:uid/:token).
@@ -16,6 +17,19 @@ export default function PaginaRedefinirSenha() {
   const [erroGeral, setErroGeral] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [concluido, setConcluido] = useState('')
+  // null enquanto confere; '' se o link vale; a mensagem do servidor se é inválido ou venceu.
+  const [linkInvalido, setLinkInvalido] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+    validarLinkDeRedefinicao({ uid, token })
+      .then(() => ativo && setLinkInvalido(''))
+      // Sem conexão ou limite estourado: mostra o formulário mesmo assim; o servidor confere de novo ao salvar.
+      .catch((falha) => ativo && setLinkInvalido(falha.status === 400 ? falha.message : ''))
+    return () => {
+      ativo = false
+    }
+  }, [uid, token])
 
   const senhasDiferentes = confirmar !== '' && confirmar !== novaSenha
 
@@ -34,6 +48,10 @@ export default function PaginaRedefinirSenha() {
       const resposta = await redefinirSenha({ uid, token, nova_senha: novaSenha, confirmar_senha: confirmar })
       setConcluido(resposta.detalhe)
     } catch (falha) {
+      if (/inválido|expirou/.test(falha.message)) {
+        setLinkInvalido(falha.message) // o link venceu enquanto a página estava aberta
+        return
+      }
       setErros({ nova_senha: falha.doCampo?.('nova_senha'), confirmar_senha: falha.doCampo?.('confirmar_senha') })
       setErroGeral(falha.message)
     } finally {
@@ -58,14 +76,18 @@ export default function PaginaRedefinirSenha() {
               <Link to="/entrar">Ir para a tela de entrar →</Link>
             </p>
           </>
+        ) : linkInvalido === null ? (
+          <Carregando texto="Conferindo o link…" />
+        ) : linkInvalido ? (
+          <>
+            <Alerta>{linkInvalido}</Alerta>
+            <p className={estilos.convite}>
+              <Link to="/esqueci-senha">Pedir um novo link →</Link>
+            </p>
+          </>
         ) : (
           <form className={estilos.formulario} onSubmit={aoEnviar} noValidate>
             <Alerta>{erroGeral}</Alerta>
-            {/inválido|expirou/.test(erroGeral) && (
-              <p className={estilos.convite}>
-                <Link to="/esqueci-senha">Pedir um novo link →</Link>
-              </p>
-            )}
             <div>
               <CampoSenha
                 variante="arredondado"

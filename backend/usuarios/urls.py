@@ -12,4 +12,9 @@ urlpatterns = [
     path("alterar-senha/", views.AlterarSenhaView.as_view(), name="alterar-senha"),
     path("esqueci-senha/", views.EsqueciSenhaView.as_view(), name="esqueci-senha"),
     path("redefinir-senha/", views.RedefinirSenhaView.as_view(), name="redefinir-senha"),
+    path(
+        "redefinir-senha/validar/",
+        views.ValidarLinkRedefinicaoView.as_view(),
+        name="validar-link-redefinicao",
+    ),
 ]

@@ -12,6 +12,9 @@ export const sair = (refresh) => api('/auth/sair/', { metodo: 'POST', corpo: { r
 export const pedirRedefinicaoDeSenha = (login) =>
   api('/auth/esqueci-senha/', { metodo: 'POST', corpo: { login }, autenticar: false })
 
+export const validarLinkDeRedefinicao = (dados) =>
+  api('/auth/redefinir-senha/validar/', { metodo: 'POST', corpo: dados, autenticar: false })
+
 export const redefinirSenha = (dados) =>
   api('/auth/redefinir-senha/', { metodo: 'POST', corpo: dados, autenticar: false })
 
