@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { avaliarSenha } from '../../componentes/formulario/forcaSenha'
 import { ESTUDANTE, PROFESSOR, renderizarApp, simularApi } from '../../testes/auxiliares'
