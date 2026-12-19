@@ -11,8 +11,9 @@
 .cabecalho,
 .linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 120px 170px;
+  grid-template-columns: minmax(0, 1fr) 88px 96px 128px;
   align-items: center;
+  column-gap: 12px;
 }
 
 .cabecalho {
@@ -92,8 +93,8 @@
   font-size: 14px;
   line-height: 20px;
   color: #082f43;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* O nome inteiro aparece, quebrando linha se preciso (o título tem até 120 caracteres). */
+  overflow-wrap: anywhere;
 }
 
 .pin {
