@@ -15,7 +15,7 @@ export default function LayoutEstudante({ comBarraInferior: pedido = false, tela
 
   return (
     <div className={`${estilos.layout} ${comBarraInferior ? estilos.comBarra : ''}`}>
-      <CabecalhoEstudante aoSair={usuario ? sair : undefined} />
+      <CabecalhoEstudante aoSair={usuario ? sair : undefined} estudante={usuario?.perfil === 'estudante'} />
       <main className={telaCheia ? estilos.telaCheia : estilos.conteudo}>
         <Outlet />
       </main>

@@ -7,6 +7,7 @@ import estilos from './CabecalhoEstudante.module.css'
 
 const linksDesktop = [
   { para: '/perfil', rotulo: 'Perfil' },
+  { para: '/historico', rotulo: 'Histórico', soEstudante: true },
   { para: '/materiais', rotulo: 'Materiais' },
   { para: '/como-funciona', rotulo: 'Como funciona' },
   { para: '/o-projeto', rotulo: 'O projeto' },
@@ -18,7 +19,8 @@ const linksMenuMobile = [
   { para: '/perfil', rotulo: 'Perfil', Icone: IconePerfil },
 ]
 
-export default function CabecalhoEstudante({ aoSair }) {
+/** `aoSair` existe para quem está conectado; `estudante` mostra o Histórico também no menu do computador. */
+export default function CabecalhoEstudante({ aoSair, estudante = false }) {
   const [menuAberto, setMenuAberto] = useState(false)
   const menuRef = useRef(null)
   // Fecha o menu ao clicar fora e ao apertar Esc; ao escolher um item, fecha pelo onClick.
@@ -51,24 +53,32 @@ export default function CabecalhoEstudante({ aoSair }) {
         </Link>
 
         <nav className={estilos.navegacao} aria-label="Navegação principal">
-          {linksDesktop.map(({ para, rotulo }) => (
-            <NavLink
-              key={para}
-              to={para}
-              className={({ isActive }) => `${estilos.link} ${isActive ? estilos.linkAtivo : ''}`}
-            >
-              {rotulo}
-            </NavLink>
-          ))}
+          {linksDesktop
+            .filter(({ soEstudante }) => estudante || !soEstudante)
+            .map(({ para, rotulo }) => (
+              <NavLink
+                key={para}
+                to={para}
+                className={({ isActive }) => `${estilos.link} ${isActive ? estilos.linkAtivo : ''}`}
+              >
+                {rotulo}
+              </NavLink>
+            ))}
         </nav>
 
         <div className={estilos.acoes}>
           <Botao para="/entrar-pin" icone={<IconePin />}>
             Entrar com PIN
           </Botao>
-          <Botao para="/entrar" variante="secundario">
-            Jogar agora
-          </Botao>
+          {aoSair ? (
+            <Botao variante="secundario" icone={<IconeSair />} onClick={aoSair} aria-label="Sair da conta">
+              Sair
+            </Botao>
+          ) : (
+            <Botao para="/entrar" variante="secundario">
+              Jogar agora
+            </Botao>
+          )}
         </div>
 
         <div className={estilos.menuMobile} ref={menuRef}>
