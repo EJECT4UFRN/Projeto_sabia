@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import LayoutAdm from './componentes/layout/LayoutAdm'
 import LayoutEstudante from './componentes/layout/LayoutEstudante'
 import PaginaCriarConta from './paginas/autenticacao/PaginaCriarConta'
@@ -29,6 +30,16 @@ import PaginaContinueAprendendo from './paginas/materiais/PaginaContinueAprenden
 import PaginaMaterial from './paginas/materiais/PaginaMaterial'
 import ProvedorSessao from './sessao/ProvedorSessao'
 import RotaProtegida from './sessao/RotaProtegida'
+
+/** Cada página nova abre no topo. Voltar/avançar (POP) e links com âncora mantêm a posição. */
+export function RolarParaOTopo() {
+  const { pathname, hash } = useLocation()
+  const tipo = useNavigationType()
+  useEffect(() => {
+    if (tipo !== 'POP' && !hash) window.scrollTo(0, 0)
+  }, [pathname, hash, tipo])
+  return null
+}
 
 export function Rotas() {
   return (
@@ -107,6 +118,7 @@ export function Rotas() {
 export default function App() {
   return (
     <BrowserRouter>
+      <RolarParaOTopo />
       <ProvedorSessao>
         <Rotas />
       </ProvedorSessao>
