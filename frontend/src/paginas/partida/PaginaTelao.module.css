@@ -48,6 +48,39 @@
   color: var(--cor-erro-texto);
 }
 
+/* Liga e desliga o som do fim da rodada; discreto, no alto e ao centro (livre em todas as telas do telão). */
+.botaoSom {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+  background: rgba(4, 30, 60, 0.55);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* No celular o alto da tela é ocupado pela marca: o botão vai para o fim da página. */
+@media (max-width: 600px) {
+  .botaoSom {
+    position: static;
+    display: block;
+    margin: 16px auto;
+    transform: none;
+  }
+}
+
+.botaoSom:focus-visible {
+  outline: 3px solid var(--cor-amarelo-solar);
+  outline-offset: 2px;
+}
+
 /* ----- topo ----- */
 .topo {
   display: flex;
