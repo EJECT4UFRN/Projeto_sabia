@@ -48,7 +48,9 @@ export default function PaginaEsqueciSenha() {
 
         {confirmacao ? (
           <Alerta tipo="sucesso">
-            {confirmacao} Confira também a caixa de spam. Se a sua conta não tem e-mail, peça ajuda ao seu professor.
+            {confirmacao} Confira também a caixa de spam. Se a sua conta não tem e-mail, escreva para{' '}
+            <a href="mailto:sinergy@ufrn.com.br">sinergy@ufrn.com.br</a> com o seu nome de usuário: a equipe do
+            Sabiá cria uma senha nova para você. Depois de entrar, cadastre um e-mail no Perfil.
           </Alerta>
         ) : (
           <form className={estilos.formulario} onSubmit={aoEnviar} noValidate>

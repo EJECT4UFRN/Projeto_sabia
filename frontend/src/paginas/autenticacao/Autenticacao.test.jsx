@@ -208,7 +208,14 @@ describe('Recuperação de senha', () => {
     await usuario.type(screen.getByLabelText('Usuário ou e-mail'), 'allex@exemplo.com')
     await usuario.click(screen.getByRole('button', { name: 'Enviar link' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Enviamos um link.')
+    const aviso = await screen.findByRole('status')
+    expect(aviso).toHaveTextContent('Enviamos um link.')
+    // Conta sem e-mail: o caminho indicado é o contato da equipe, não o professor (que não redefine senhas).
+    expect(aviso).not.toHaveTextContent('professor')
+    expect(within(aviso).getByRole('link', { name: 'sinergy@ufrn.com.br' })).toHaveAttribute(
+      'href',
+      'mailto:sinergy@ufrn.com.br',
+    )
     expect(chamadas[0].corpo).toEqual({ login: 'allex@exemplo.com' })
   })
 
