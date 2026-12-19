@@ -152,7 +152,15 @@ describe('Minhas turmas no perfil', () => {
     expect(await screen.findByText(/Você entrou na turma 8º Ano A/)).toBeInTheDocument()
     expect(screen.getByText('Prof. Állex Thierry')).toBeInTheDocument()
 
+    // Pede confirmação: desistir mantém a turma; confirmar sai.
     await usuarioEvento.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(screen.getByRole('dialog', { name: 'Sair da turma?' })).toBeInTheDocument()
+    await usuarioEvento.click(screen.getByRole('button', { name: 'Continuar na turma' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Prof. Állex Thierry')).toBeInTheDocument()
+
+    await usuarioEvento.click(screen.getByRole('button', { name: 'Sair' }))
+    await usuarioEvento.click(screen.getByRole('button', { name: 'Sair da turma' }))
     expect(await screen.findByText('Você saiu da turma 8º Ano A.')).toBeInTheDocument()
   })
 })

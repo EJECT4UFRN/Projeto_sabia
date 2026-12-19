@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import Alerta from '../../componentes/formulario/Alerta'
+import BotaoPainel from '../../componentes/painel/BotaoPainel'
+import Modal from '../../componentes/painel/Modal'
 import { entrarNaTurma, listarMinhasTurmas, sairDaTurma } from '../../servicos/escola'
 import estilosPerfil from './PaginaPerfil.module.css'
 import estilos from './CartaoMinhasTurmas.module.css'
@@ -13,6 +15,7 @@ export default function CartaoMinhasTurmas() {
   const [mensagem, setMensagem] = useState({ tipo: '', texto: '' })
   const [enviando, setEnviando] = useState(false)
   const [saindo, setSaindo] = useState(null)
+  const [confirmando, setConfirmando] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -48,6 +51,7 @@ export default function CartaoMinhasTurmas() {
   }
 
   async function sair(turma) {
+    setConfirmando(null)
     setSaindo(turma.id)
     setMensagem({ tipo: '', texto: '' })
     try {
@@ -85,7 +89,7 @@ export default function CartaoMinhasTurmas() {
                 type="button"
                 className={estilos.sair}
                 disabled={saindo === turma.id}
-                onClick={() => sair(turma)}
+                onClick={() => setConfirmando(turma)}
               >
                 Sair
               </button>
@@ -128,6 +132,23 @@ export default function CartaoMinhasTurmas() {
         )}
       </form>
       <Alerta tipo={mensagem.tipo || 'erro'}>{mensagem.texto}</Alerta>
+
+      <Modal
+        aberto={Boolean(confirmando)}
+        aoFechar={() => setConfirmando(null)}
+        titulo="Sair da turma?"
+        descricao={`Você deixa de ver os materiais de ${confirmando?.nome ?? ''}. Para voltar, vai precisar do código da turma de novo.`}
+        rodape={
+          <>
+            <BotaoPainel variante="contorno" onClick={() => setConfirmando(null)}>
+              Continuar na turma
+            </BotaoPainel>
+            <BotaoPainel variante="perigo" onClick={() => sair(confirmando)}>
+              Sair da turma
+            </BotaoPainel>
+          </>
+        }
+      />
     </section>
   )
 }
