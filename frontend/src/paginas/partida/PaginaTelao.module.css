@@ -847,6 +847,38 @@
   color: #fecaca;
 }
 
+/* Telas baixas (1366×768, 1200×750): pergunta, alternativas e botão precisam caber sem rolagem. */
+@media (max-height: 860px) {
+  .telaPergunta .pagina {
+    padding-bottom: 16px;
+  }
+
+  .relogio {
+    width: 96px;
+    height: 96px;
+    font-size: 54px;
+  }
+
+  .cartaoPergunta {
+    min-height: 0;
+    margin: 16px 0;
+    padding: 20px 24px;
+  }
+
+  .cartaoPergunta h1 {
+    font-size: 40px;
+    line-height: 44px;
+  }
+
+  .imagemPergunta {
+    max-height: 180px;
+  }
+
+  .telaPergunta .acoesCentro {
+    padding-top: 16px;
+  }
+}
+
 @media (max-width: 960px) {
   .pagina {
     padding: 16px 16px 32px;
