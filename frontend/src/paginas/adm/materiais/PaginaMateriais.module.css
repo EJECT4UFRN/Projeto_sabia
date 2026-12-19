@@ -482,12 +482,6 @@
   cursor: pointer;
 }
 
-.concluiram:disabled {
-  color: #55707d;
-  text-decoration: none;
-  cursor: default;
-}
-
 .listaConcluiram {
   display: flex;
   max-height: 360px;
