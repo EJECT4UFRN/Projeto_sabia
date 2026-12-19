@@ -128,8 +128,11 @@ REST_FRAMEWORK = {
     ],
     # Limite de tentativas nas rotas sensíveis (login, cadastro, recuperação de senha).
     "DEFAULT_THROTTLE_RATES": {
+        # Login conta só as tentativas erradas: por conta (na mesma rede) e, mais folgado, pela rede toda.
         "entrar": os.environ.get("LIMITE_ENTRAR", "10/min"),
-        "cadastro": os.environ.get("LIMITE_CADASTRO", "10/hour"),
+        "entrar_rede": os.environ.get("LIMITE_ENTRAR_REDE", "30/min"),
+        # Por rede: uma turma criando contas juntas na internet da escola cabe com folga.
+        "cadastro": os.environ.get("LIMITE_CADASTRO", "100/hour"),
         "recuperar_senha": os.environ.get("LIMITE_RECUPERAR_SENHA", "5/hour"),
     },
 }

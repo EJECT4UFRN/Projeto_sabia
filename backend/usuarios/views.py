@@ -3,15 +3,15 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Usuario
+from .models import Usuario, normalizar_login
 from .serializers import (
     AlterarSenhaSerializer,
     CadastroSerializer,
@@ -35,6 +35,41 @@ def _resposta_com_tokens(usuario, codigo=status.HTTP_200_OK):
     )
 
 
+class FalhasNaRede(SimpleRateThrottle):
+    """Conta só as tentativas de login erradas, por endereço de rede.
+
+    Uma turma inteira na internet da escola entra sem travar; quem chuta senhas é barrado.
+    """
+
+    scope = "entrar_rede"
+
+    def identificador(self, request):
+        return self.get_ident(request)
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.identificador(request)}
+
+    def throttle_success(self):
+        return True  # entrar com a senha certa não gasta tentativa; quem registra é registrar_falha
+
+    def registrar_falha(self, request, view):
+        if self.rate is None:
+            return
+        self.allow_request(request, view)  # carrega a chave e o histórico, limpando o que já venceu
+        self.history.insert(0, self.now)
+        self.cache.set(self.key, self.history, self.duration)
+
+
+class FalhasNaConta(FalhasNaRede):
+    """Tentativas erradas na mesma conta, a partir da mesma rede (o limite mais apertado)."""
+
+    scope = "entrar"
+
+    def identificador(self, request):
+        login = normalizar_login(str(request.data.get("login", ""))).casefold()
+        return f"{self.get_ident(request)}:{login}"
+
+
 class CadastroView(APIView):
     """Cria a conta e já devolve os tokens ("Criar conta e jogar")."""
 
@@ -53,12 +88,14 @@ class EntrarView(APIView):
     """Login por nome de usuário ou e-mail."""
 
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "entrar"
+    throttle_classes = [FalhasNaConta, FalhasNaRede]
 
     def post(self, request):
         serializer = EntrarSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            for limite in self.get_throttles():
+                limite.registrar_falha(request, self)
+            raise serializers.ValidationError(serializer.errors)
         return _resposta_com_tokens(serializer.validated_data["usuario"])
 
 

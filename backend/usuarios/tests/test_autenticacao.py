@@ -156,21 +156,8 @@ def test_sair_invalida_o_refresh_token(cliente, estudante):
 
 
 @pytest.mark.django_db
-def test_login_e_limitado_apos_muitas_tentativas(cliente, estudante):
-    from rest_framework.throttling import ScopedRateThrottle
-
-    ScopedRateThrottle.THROTTLE_RATES = {**ScopedRateThrottle.THROTTLE_RATES, "entrar": "3/min"}
-    try:
-        respostas = [
-            cliente.post(
-                reverse("entrar"), {"login": "AllexThierry", "senha": "errada"}, format="json"
-            ).status_code
-            for _ in range(4)
-        ]
-    finally:
-        ScopedRateThrottle.THROTTLE_RATES = {**ScopedRateThrottle.THROTTLE_RATES, "entrar": "10/min"}
-
-    assert respostas == [400, 400, 400, 429]
+def test_login_e_limitado_apos_muitas_tentativas(cliente, estudante, limites_apertados):
+    assert [_entrar(cliente, "AllexThierry", "errada") for _ in range(4)] == [400, 400, 400, 429]
 
 
 # ---------------------------------------------------------------- recuperação de senha
@@ -304,3 +291,39 @@ def test_entrar_com_usuario_que_tem_arroba_no_nome(cliente):
     resposta = cliente.post(reverse("entrar"), {"login": "ryan@eject", "senha": SENHA}, format="json")
 
     assert resposta.status_code == 200
+
+
+@pytest.fixture
+def limites_apertados():
+    from rest_framework.throttling import SimpleRateThrottle
+
+    original = SimpleRateThrottle.THROTTLE_RATES
+    SimpleRateThrottle.THROTTLE_RATES = {**original, "entrar": "3/min", "entrar_rede": "5/min"}
+    yield
+    SimpleRateThrottle.THROTTLE_RATES = original
+
+
+def _entrar(cliente, login, senha):
+    return cliente.post(reverse("entrar"), {"login": login, "senha": senha}, format="json").status_code
+
+
+@pytest.mark.django_db
+def test_login_certo_nao_gasta_tentativa(cliente, estudante, limites_apertados):
+    # Uma turma inteira entrando pela mesma internet da escola.
+    assert [_entrar(cliente, "AllexThierry", SENHA) for _ in range(8)] == [200] * 8
+
+
+@pytest.mark.django_db
+def test_erros_numa_conta_nao_travam_outra_conta_da_mesma_rede(cliente, estudante, limites_apertados):
+    Usuario.objects.create_user(username="colega", password=SENHA)
+
+    assert [_entrar(cliente, "allexthierry", "errada") for _ in range(4)] == [400, 400, 400, 429]
+    assert _entrar(cliente, "AllexThierry", SENHA) == 429  # mesma conta, sem diferença de maiúsculas
+    assert _entrar(cliente, "colega", SENHA) == 200
+
+
+@pytest.mark.django_db
+def test_muitos_erros_em_contas_diferentes_travam_a_rede(cliente, estudante, limites_apertados):
+    erros = [_entrar(cliente, f"conta{i}", "errada") for i in range(5)]
+    assert erros == [400] * 5
+    assert _entrar(cliente, "AllexThierry", SENHA) == 429
