@@ -114,6 +114,10 @@ def entrar(pin, apelido, usuario=None):
                     partida=partida,
                     apelido=apelido,
                     usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
+                    # Durante a pergunta ainda dá para responder; depois dela, vale a seguinte.
+                    primeira_pergunta=max(
+                        partida.indice if partida.estado == Partida.Estado.PERGUNTA else partida.indice + 1, 0
+                    ),
                 )
         except IntegrityError as erro:
             raise ErroJogo("Esse apelido já está em uso nesta sala. Escolha outro.", "apelido") from erro
@@ -124,6 +128,26 @@ def entrar(pin, apelido, usuario=None):
 
 def ranking(partida):
     return list(_ativos(partida).order_by("-pontos", "entrou_em", "id"))
+
+
+def perguntas_jogadas(partida):
+    """Quantas perguntas chegaram a ser abertas. Menos que o total quando o professor encerra antes do fim."""
+    return max(partida.indice + 1, 0)
+
+
+def perguntas_do_participante(partida, participante):
+    """Perguntas que valeram para o participante: as jogadas desde que ele entrou."""
+    return max(perguntas_jogadas(partida) - participante.primeira_pergunta, 0)
+
+
+def resumo_de_acertos(partida, participante):
+    total = perguntas_do_participante(partida, participante)
+    return {
+        "acertos": participante.acertos,
+        "erros": total - participante.acertos,
+        "percentual": round(participante.acertos * 100 / total) if total else 0,
+        "total_perguntas": total,
+    }
 
 
 def _abrir_pergunta(partida, indice, agora=None):
@@ -298,6 +322,7 @@ def _variacao(posicao, anterior):
 
 def _linhas_ranking(lista, limite=None):
     linhas = []
+    jogadas = perguntas_jogadas(lista[0].partida) if lista else 0
     for posicao, p in enumerate(lista, 1):
         if limite and posicao > limite:
             break
@@ -309,6 +334,7 @@ def _linhas_ranking(lista, limite=None):
                 "pontos": p.pontos,
                 "sequencia": p.sequencia,
                 "acertos": p.acertos,
+                "perguntas": max(jogadas - p.primeira_pergunta, 0),
                 "variacao": _variacao(posicao, p.posicao_anterior),
             }
         )
@@ -345,14 +371,22 @@ def _resultado(partida, ativos):
     }
 
 
+def percentual_da_pergunta(indice, respostas, ativos):
+    """Acerto da pergunta entre quem já estava na sala quando ela abriu. None se ninguém podia responder."""
+    podiam = sum(1 for p in ativos if p.primeira_pergunta <= indice)
+    acertos = sum(1 for r in respostas if r.indice == indice and r.correta)
+    return round(acertos * 100 / podiam) if podiam else None
+
+
 def _estatisticas_finais(partida, ativos):
     respostas = list(Resposta.objects.filter(participante__in=ativos))
-    total_perguntas = len(partida.perguntas)
-    por_pergunta = []
-    for indice in range(total_perguntas):
-        acertos = sum(1 for r in respostas if r.indice == indice and r.correta)
-        por_pergunta.append(round(acertos * 100 / len(ativos)) if ativos else 0)
-    possiveis = len(ativos) * total_perguntas
+    # Só entram as perguntas que foram jogadas; encerrar antes do fim não conta as outras como erro.
+    por_pergunta = {}
+    for indice in range(perguntas_jogadas(partida)):
+        percentual = percentual_da_pergunta(indice, respostas, ativos)
+        if percentual is not None:
+            por_pergunta[indice] = percentual
+    possiveis = sum(perguntas_do_participante(partida, p) for p in ativos)
     corretas = sum(1 for r in respostas if r.correta)
     dados = {
         "participantes": len(ativos),
@@ -361,9 +395,9 @@ def _estatisticas_finais(partida, ativos):
         "mais_dificil": None,
         "maior_acerto": None,
     }
-    if por_pergunta and ativos:
-        dificil = min(range(total_perguntas), key=lambda i: (por_pergunta[i], i))
-        facil = max(range(total_perguntas), key=lambda i: (por_pergunta[i], -i))
+    if por_pergunta:
+        dificil = min(por_pergunta, key=lambda i: (por_pergunta[i], i))
+        facil = max(por_pergunta, key=lambda i: (por_pergunta[i], -i))
         dados["mais_dificil"] = {"numero": dificil + 1, "percentual": por_pergunta[dificil]}
         dados["maior_acerto"] = {"numero": facil + 1, "percentual": por_pergunta[facil]}
     return dados
@@ -449,14 +483,14 @@ def estado_participante(participante):
         }
         dados["ranking"] = _linhas_ranking(ativos, TAMANHO_RANKING)
     if partida.estado == E.ENCERRADA:
-        total = len(partida.perguntas)
+        resumo = resumo_de_acertos(partida, participante)
         dados["ranking"] = _linhas_ranking(ativos, 3)
         dados["final"] = {
             "posicao": posicao,
             "pontos": participante.pontos,
-            "acertos": participante.acertos,
-            "erros": total - participante.acertos,
-            "percentual": round(participante.acertos * 100 / total) if total else 0,
+            "acertos": resumo["acertos"],
+            "erros": resumo["erros"],
+            "percentual": resumo["percentual"],
             "maior_sequencia": participante.maior_sequencia,
             "participantes": len(ativos),
         }

@@ -340,3 +340,61 @@ def test_tempo_restante_vem_como_prazo_absoluto(partida):
     partida = jogo.iniciar(partida, agora=timezone.now())
     dados = jogo.estado_professor(partida)
     assert dados["pergunta"]["prazo"] - dados["agora"] <= 20_000
+
+
+def test_encerrar_antes_do_fim_so_conta_perguntas_jogadas(cliente, partida):
+    """Issue #18: 2 participantes, um acerta a pergunta 1, o outro não responde, e o professor encerra."""
+    aluno = Usuario.objects.create_user(username="ana", password="x")
+    ana = jogo.entrar(partida.pin, "Ana", aluno)
+    jogo.entrar(partida.pin, "Bia")
+    partida = jogo.iniciar(partida)
+    jogo.responder(ana, correta(partida), instante(partida, 0))
+    jogo.encerrar_respostas(partida)
+    jogo.mostrar_ranking(Partida.objects.get(pk=partida.pk))
+    partida = jogo.finalizar(Partida.objects.get(pk=partida.pk))
+
+    estatisticas = jogo.estado_professor(partida)["estatisticas"]
+    assert estatisticas["media_acertos"] == 50
+    assert estatisticas["mais_dificil"] == {"numero": 1, "percentual": 50}
+    assert estatisticas["maior_acerto"] == {"numero": 1, "percentual": 50}
+    assert [linha["perguntas"] for linha in jogo.estado_professor(partida)["ranking"]] == [1, 1]
+
+    final = jogo.estado_participante(ana)["final"]
+    assert (final["acertos"], final["erros"], final["percentual"]) == (1, 0, 100)
+
+    relatorio = cliente.get(f"/api/partidas/{partida.id}/relatorio/").data
+    assert relatorio["perguntas_jogadas"] == 1
+    assert [p["numero"] for p in relatorio["perguntas"]] == [1]
+    assert relatorio["perguntas"][0]["percentual"] == 50
+    assert relatorio["ranking"][0]["perguntas"] == 1
+
+    estudante = APIClient()
+    estudante.force_authenticate(aluno)
+    resumo = estudante.get(f"/api/historico/{ana.id}/").data
+    assert (resumo["acertos"], resumo["erros"], resumo["total_perguntas"]) == (1, 0, 1)
+    assert [p["numero"] for p in resumo["perguntas"]] == [1]
+
+
+def test_quem_entra_no_meio_nao_perde_as_perguntas_anteriores(partida):
+    ana = jogo.entrar(partida.pin, "Ana")
+    partida = jogo.iniciar(partida)
+    durante = jogo.entrar(partida.pin, "Duda")  # entrou com a pergunta 1 aberta: ainda vale
+    jogo.responder(ana, correta(partida), instante(partida, 0))
+    jogo.encerrar_respostas(partida)
+    caio = jogo.entrar(partida.pin, "Caio")  # entrou no resultado da pergunta 1: vale a partir da 2
+    assert (durante.primeira_pergunta, caio.primeira_pergunta) == (0, 1)
+
+    partida = jogo.proxima(Partida.objects.get(pk=partida.pk))
+    for participante in (ana, caio):
+        jogo.responder(participante, correta(partida), instante(partida, 0))
+    jogo.encerrar_respostas(partida)
+    partida = jogo.finalizar(Partida.objects.get(pk=partida.pk))
+
+    final = jogo.estado_participante(caio)["final"]
+    assert (final["acertos"], final["erros"], final["percentual"]) == (1, 0, 100)
+    estatisticas = jogo.estado_professor(partida)["estatisticas"]
+    # Ana 2/2, Caio 1/1, Duda 0/2 → 3 acertos em 5 possíveis.
+    assert estatisticas["media_acertos"] == 60
+    # Pergunta 1: Ana e Duda podiam responder (50%); pergunta 2: os três (67%).
+    assert estatisticas["mais_dificil"] == {"numero": 1, "percentual": 50}
+    assert estatisticas["maior_acerto"] == {"numero": 2, "percentual": 67}

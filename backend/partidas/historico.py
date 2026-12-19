@@ -96,7 +96,10 @@ class ResumoPartidaView(APIView):
             )
         respostas = {r.indice: r for r in participante.respostas.all()}
         perguntas = []
-        for indice, pergunta in enumerate(partida.perguntas):
+        # Só as perguntas que valeram para o estudante: jogadas, e a partir de quando ele entrou.
+        valeram = range(participante.primeira_pergunta, jogo.perguntas_jogadas(partida))
+        for indice in valeram:
+            pergunta = partida.perguntas[indice]
             resposta = respostas.get(indice)
             perguntas.append(
                 {
@@ -109,16 +112,12 @@ class ResumoPartidaView(APIView):
                     "tempo": round(resposta.tempo_ms / 1000, 1) if resposta else None,
                 }
             )
-        total = len(partida.perguntas)
         dados = _item(participante)
         dados.update(
             {
                 "professor": partida.professor.nome,
-                "acertos": participante.acertos,
-                "erros": total - participante.acertos,
-                "percentual": round(participante.acertos * 100 / total) if total else 0,
+                **jogo.resumo_de_acertos(partida, participante),
                 "maior_sequencia": participante.maior_sequencia,
-                "total_perguntas": total,
                 "perguntas": perguntas,
             }
         )

@@ -98,7 +98,8 @@ def relatorio(partida):
     ativos = jogo.ranking(partida)
     respostas = list(Resposta.objects.filter(participante__in=ativos))
     perguntas = []
-    for indice, pergunta in enumerate(partida.perguntas):
+    jogadas = jogo.perguntas_jogadas(partida)
+    for indice, pergunta in enumerate(partida.perguntas[:jogadas]):
         desta = [r for r in respostas if r.indice == indice]
         acertaram = sum(1 for r in desta if r.correta)
         distribuicao = []
@@ -119,7 +120,7 @@ def relatorio(partida):
                 "resposta_correta": pergunta["alternativas"][pergunta["correta"]],
                 "responderam": len(desta),
                 "acertaram": acertaram,
-                "percentual": round(acertaram * 100 / len(ativos)) if ativos else 0,
+                "percentual": jogo.percentual_da_pergunta(indice, respostas, ativos) or 0,
                 "distribuicao": distribuicao,
             }
         )
@@ -139,6 +140,7 @@ def relatorio(partida):
         "iniciada_em": partida.iniciada_em,
         "encerrada_em": partida.encerrada_em,
         "total_perguntas": len(partida.perguntas),
+        "perguntas_jogadas": jogadas,
         "estatisticas": estatisticas,
         "ranking": ranking,
         "perguntas": perguntas,

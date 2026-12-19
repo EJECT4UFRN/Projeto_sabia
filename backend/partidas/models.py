@@ -83,6 +83,8 @@ class Participante(models.Model):
     maior_sequencia = models.PositiveSmallIntegerField(default=0)
     posicao_anterior = models.PositiveSmallIntegerField(null=True, blank=True)
     removido = models.BooleanField(default=False)
+    # Índice da primeira pergunta que valeu para quem entrou com a partida em andamento.
+    primeira_pergunta = models.PositiveSmallIntegerField(default=0)
     entrou_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
