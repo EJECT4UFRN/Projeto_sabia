@@ -126,6 +126,30 @@ def test_cria_documento_publicado_para_turma(cliente, professor, turma):
     assert dados["visualizacoes"] == 0
 
 
+def test_arquivo_e_capa_publicados_podem_ser_baixados_sem_debug(cliente, professor, settings):
+    settings.DEBUG = False
+    resposta = cliente.post(
+        URL,
+        {
+            "titulo": "Sistema solar",
+            "disciplina": disciplina(professor).id,
+            "tipo": "documento",
+            "arquivo": pdf(),
+            "capa": png(),
+            "publico": "true",
+            "status": "publicado",
+        },
+        format="multipart",
+    )
+    assert resposta.status_code == 201, resposta.data
+    visitante = APIClient()
+    for campo in ("arquivo", "capa_url"):
+        caminho = resposta.data[campo].removeprefix("http://testserver")
+        baixado = visitante.get(caminho)
+        assert baixado.status_code == 200, campo
+        assert b"".join(baixado.streaming_content)
+
+
 def test_cria_video_do_youtube_sem_capa(cliente, professor):
     resposta = cliente.post(
         URL,
