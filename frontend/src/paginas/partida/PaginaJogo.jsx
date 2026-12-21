@@ -30,7 +30,10 @@ function Jogo({ pin, chave }) {
   const obterEndereco = useCallback(async () => enderecoDaPartida(pin, { chave }), [pin, chave])
   const { estado, conexao, aviso, enviar, desvio } = usePartidaAoVivo(obterEndereco)
   const [escolha, setEscolha] = useState(null) // { numero, letra } enquanto o servidor não confirma
+  // Sair e ser removido chegam do servidor iguais ("removido"); só este aparelho sabe que foi por vontade própria.
+  const [saiu, setSaiu] = useState(false)
 
+  if (saiu) return <TelaSaiu titulo="Você saiu da sala" texto="Seu apelido ficou livre. Para jogar, entre de novo com o PIN." />
   if (estado?.tipo === 'removido') return <TelaSaiu titulo="Você foi removido da sala" />
   if (!estado) {
     if (conexao === 'encerrada') return <TelaSaiu titulo="Não foi possível entrar na partida" texto={aviso} />
@@ -50,7 +53,17 @@ function Jogo({ pin, chave }) {
   const jaEscolheu = escolha?.numero === partida.numero || Boolean(estado.resposta)
 
   let tela
-  if (partida.estado === 'sala') tela = <TelaAguardando estado={estado} enviar={enviar} />
+  if (partida.estado === 'sala')
+    tela = (
+      <TelaAguardando
+        estado={estado}
+        aoSair={() => {
+          enviar('sair')
+          esquecerParticipacao()
+          setSaiu(true)
+        }}
+      />
+    )
   else if (partida.estado === 'pergunta' && !jaEscolheu)
     tela = <TelaResponder estado={estado} desvio={desvio} aoResponder={responder} />
   else if (partida.estado === 'pergunta') tela = <TelaRespondido estado={estado} desvio={desvio} />
@@ -98,7 +111,7 @@ function TelaSaiu({ titulo, texto }) {
 
 // ----- sala de espera ----------------------------------------------------------------------------
 
-function TelaAguardando({ estado, enviar }) {
+function TelaAguardando({ estado, aoSair }) {
   const { partida } = estado
   return (
     <FundoPartida>
@@ -138,10 +151,7 @@ function TelaAguardando({ estado, enviar }) {
           <button
             type="button"
             className={estilos.botaoSair}
-            onClick={() => {
-              enviar('sair')
-              esquecerParticipacao()
-            }}
+            onClick={aoSair}
           >
             <IconeSairDaSala /> Sair da sala
           </button>
